@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goýmak (Insert) Tabyny Bilýärsiňmi? — Kämil Bilim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#16213e;
+    --navy-light:#23315c;
+    --raspberry:#e94560;
+    --gold:#ffb627;
+    --teal:#2ec4b6;
+    --cream:#fff8ea;
+    --paper:#fffdf7;
+    --ink:#241f30;
+    --ink-soft:#5c5468;
+    --ring:rgba(22,33,62,0.10);
+    --shadow:0 24px 60px -20px rgba(22,33,62,0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Nunito',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 85% -10%, rgba(255,182,39,0.35), transparent 55%),
+      radial-gradient(circle at -10% 110%, rgba(46,196,182,0.25), transparent 55%),
+      linear-gradient(180deg, #101a33 0%, #16213e 38%, #1c2a52 100%);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 60px;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  /* ambient floating insert-tool glyphs */
+  .floaty{position:fixed; opacity:0.10; color:var(--gold); pointer-events:none; z-index:0; font-family:'JetBrains Mono',monospace;}
+  .floaty svg{width:100%;height:100%;display:block;}
+
+  .topbar{
+    width:100%; max-width:760px;
+    display:flex; align-items:center; gap:10px;
+    color:var(--cream); margin-bottom:22px; z-index:2;
+  }
+  .topbar .sun{width:30px;height:30px;flex-shrink:0;}
+  .topbar .brand{font-family:'Fredoka',sans-serif; font-size:15px; letter-spacing:0.04em; opacity:0.85;}
+  .topbar .brand b{color:var(--gold);}
+
+  .page{
+    width:100%; max-width:760px;
+    background:var(--paper);
+    border-radius:18px 18px 22px 22px;
+    box-shadow:var(--shadow);
+    position:relative;
+    overflow:hidden;
+    z-index:2;
+  }
+
+  /* dog-ear paper corner, nod to "a document page" */
+  .page::after{
+    content:"";
+    position:absolute; top:0; right:0;
+    width:34px; height:34px;
+    background:linear-gradient(135deg, transparent 50%, var(--cream) 50%);
+    box-shadow:-2px 2px 6px rgba(22,33,62,0.08);
+  }
+
+  .ribbon-strip{
+    height:8px;
+    background:linear-gradient(90deg, var(--gold), var(--raspberry), var(--teal));
+  }
+
+  .head{
+    padding:26px 30px 18px;
+    border-bottom:1px solid var(--ring);
+  }
+  .tab-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'Fredoka',sans-serif; font-weight:600; font-size:12.5px;
+    color:var(--navy); background:rgba(255,182,39,0.18);
+    border:1px solid rgba(255,182,39,0.5);
+    padding:4px 12px; border-radius:999px; letter-spacing:0.03em;
+    margin-bottom:12px;
+  }
+  .head h1{
+    font-family:'Fredoka',sans-serif; font-weight:600;
+    font-size:23px; margin:0 0 4px; color:var(--navy);
+  }
+  .head p{margin:0; color:var(--ink-soft); font-size:14.5px;}
+
+  /* Ruler — the signature element, echoing the Word ruler in the screenshot */
+  .ruler-wrap{padding:18px 30px 4px;}
+  .ruler{
+    position:relative;
+    height:34px;
+    background:repeating-linear-gradient(
+      90deg, #eef0f6 0 2px, transparent 2px 100%
+    );
+    background-color:#f4f5fa;
+    border:1px solid var(--ring);
+    border-radius:6px;
+    display:flex; align-items:flex-end;
+  }
+  .ruler .fill{
+    position:absolute; left:0; top:0; bottom:0;
+    background:linear-gradient(90deg, rgba(255,182,39,0.35), rgba(233,69,96,0.18));
+    border-radius:6px 0 0 6px;
+    transition:width .45s ease;
+    z-index:1;
+  }
+  .tick{
+    position:relative; flex:1; text-align:center;
+    font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--ink-soft);
+    padding-bottom:4px; z-index:2;
+  }
+  .tick::before{
+    content:""; position:absolute; left:50%; top:-10px; transform:translateX(-50%);
+    width:1px; height:10px; background:var(--ink-soft); opacity:0.3;
+  }
+  .tick.done::before{background:var(--raspberry); opacity:0.7;}
+  .tick.active{color:var(--navy); font-weight:700;}
+  .marker{
+    position:absolute; top:-13px; transform:translateX(-50%);
+    width:0; height:0;
+    border-left:7px solid transparent; border-right:7px solid transparent;
+    border-top:9px solid var(--navy);
+    transition:left .45s ease;
+    z-index:3;
+  }
+
+  .body{padding:14px 30px 28px;}
+  .qnum{font-size:12.5px; color:var(--raspberry); font-weight:800; letter-spacing:0.04em; margin-bottom:6px;}
+  .qtext{
+    font-family:'Fredoka',sans-serif; font-weight:600; font-size:18.5px;
+    color:var(--navy); line-height:1.4; margin:0 0 20px;
+  }
+
+  .options{display:grid; gap:12px;}
+  .opt{
+    text-align:left;
+    border:1.5px solid var(--ring);
+    background:var(--cream);
+    border-radius:12px;
+    padding:13px 16px;
+    font-family:'Nunito',sans-serif; font-weight:700; font-size:15px;
+    color:var(--ink); cursor:pointer;
+    display:flex; align-items:center; gap:12px;
+    transition:border-color .15s, transform .1s, background .15s;
+  }
+  .opt .chip{
+    width:24px; height:24px; flex-shrink:0; border-radius:7px;
+    background:var(--navy); color:var(--cream);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600;
+  }
+  .opt:hover:not(:disabled){border-color:var(--gold); transform:translateY(-1px);}
+  .opt:focus-visible{outline:3px solid var(--teal); outline-offset:2px;}
+  .opt:disabled{cursor:default;}
+  .opt.correct{background:rgba(46,196,182,0.16); border-color:var(--teal);}
+  .opt.correct .chip{background:var(--teal); color:#fff;}
+  .opt.wrong{background:rgba(233,69,96,0.13); border-color:var(--raspberry);}
+  .opt.wrong .chip{background:var(--raspberry); color:#fff;}
+  .opt.dim{opacity:0.5;}
+
+  .feedback{
+    margin-top:16px; padding:14px 16px; border-radius:12px;
+    font-size:14px; line-height:1.5; display:none;
+  }
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(46,196,182,0.13); color:#0d6b62; border:1px solid rgba(46,196,182,0.4);}
+  .feedback.bad{background:rgba(233,69,96,0.10); color:#9c1d34; border:1px solid rgba(233,69,96,0.35);}
+
+  .nextrow{display:flex; justify-content:flex-end; margin-top:18px;}
+  .btn{
+    font-family:'Fredoka',sans-serif; font-weight:600; font-size:14.5px;
+    color:#fff; background:var(--navy); border:none; border-radius:10px;
+    padding:11px 22px; cursor:pointer; transition:background .15s, transform .1s;
+  }
+  .btn:hover{background:var(--navy-light); transform:translateY(-1px);}
+  .btn.gold{background:linear-gradient(90deg, var(--gold), var(--raspberry)); color:var(--navy);}
+  .btn[disabled]{opacity:0.4; cursor:default; transform:none;}
+
+  /* results screen */
+  .results{display:none; padding:8px 30px 32px; text-align:center;}
+  .results.show{display:block;}
+  .results h2{font-family:'Fredoka',sans-serif; color:var(--navy); font-size:22px; margin:6px 0 2px;}
+  .results .score{font-family:'Fredoka',sans-serif; font-size:46px; color:var(--raspberry); margin:6px 0;}
+  .results .verdict{font-size:14.5px; color:var(--ink-soft); margin-bottom:22px;}
+
+  .gauge{width:240px; height:120px; margin:0 auto 8px;}
+  .meter{
+    position:relative; height:14px; border-radius:999px;
+    background:#eef0f6; margin:18px auto 8px; max-width:420px;
+    border:1px solid var(--ring);
+  }
+  .meter .fillbar{
+    position:absolute; left:0; top:0; bottom:0; border-radius:999px;
+    background:linear-gradient(90deg, var(--teal), var(--gold), var(--raspberry));
+    width:0%; transition:width 1s cubic-bezier(.2,.9,.3,1);
+  }
+  .meter .sunmark{
+    position:absolute; top:-13px; width:26px; height:26px;
+    transform:translateX(-50%); left:0%;
+    transition:left 1s cubic-bezier(.2,.9,.3,1);
+  }
+
+  .restart{margin-top:24px;}
+
+  @media (max-width:480px){
+    .head, .ruler-wrap, .body, .results{padding-left:18px; padding-right:18px;}
+    .head h1{font-size:20px;}
+    .qtext{font-size:16.5px;}
+    .results .score{font-size:38px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <svg class="sun" viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="5" fill="#ffb627"/>
+    <g stroke="#ffb627" stroke-width="1.6" stroke-linecap="round">
+      <line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/>
+      <line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>
+      <line x1="4.2" y1="4.2" x2="6.3" y2="6.3"/><line x1="17.7" y1="17.7" x2="19.8" y2="19.8"/>
+      <line x1="4.2" y1="19.8" x2="6.3" y2="17.7"/><line x1="17.7" y1="6.3" x2="19.8" y2="4.2"/>
+    </g>
+  </svg>
+  <div class="brand"><b>Kämil Bilim</b> · Tomus okuw seriýasy</div>
+</div>
+
+<div class="page">
+  <div class="ribbon-strip"></div>
+
+  <div class="head">
+    <div class="tab-pill">📄 MS WORD · GOÝMAK (INSERT)</div>
+    <h1>Goýmak tabyny näçeräk bilýäň?</h1>
+    <p>Skrinşotdaky ribbona seret-de, sowallara jogap ber — jogabyňy görnüşinde derrew bilersiň.</p>
+  </div>
+
+  <div class="ruler-wrap">
+    <div class="ruler" id="ruler">
+      <div class="fill" id="rulerFill"></div>
+      <div class="marker" id="rulerMarker"></div>
+    </div>
+  </div>
+
+  <div class="body" id="quizBody">
+    <div class="qnum" id="qnum">SOWAL 1 / 12</div>
+    <div class="qtext" id="qtext"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="nextrow">
+      <button class="btn" id="nextBtn" disabled>Indiki →</button>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <h2>Netije taýýar!</h2>
+    <div class="score" id="scoreText">0 / 12</div>
+    <div class="verdict" id="verdictText"></div>
+    <div class="meter">
+      <div class="fillbar" id="meterFill"></div>
+      <svg class="sunmark" id="meterSun" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="5" fill="#16213e"/>
+        <g stroke="#16213e" stroke-width="1.6" stroke-linecap="round">
+          <line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/>
+          <line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>
+        </g>
+      </svg>
+    </div>
+    <div class="restart">
+      <button class="btn gold" id="restartBtn">Gaýtadan synanyş</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const quiz = [
+  {
+    q: "Bu skrinşotdaky ribbon haýsy esasy tab-a degişli?",
+    options: ["Esasy (Home)", "Goýmak (Insert)", "Dizaýn (Design)", "Syn (Review)"],
+    correct: 1,
+    explain: "Sahypa belgisi, surat, tablisa ýaly elementleri goşmak üçin ulanylýan ähli gurallar 'Goýmak' (Insert) tabynda ýerleşýär."
+  },
+  {
+    q: "Resminamanyň başyna taýýar bezelen sahypa goşmak üçin 'Pages' toparyndaky haýsy buýruk ulanylýar?",
+    options: ["Blank Page", "Page Break", "Cover Page", "Table"],
+    correct: 2,
+    explain: "'Cover Page' resminamanyň başyna taýýar şablon esasynda bezelen sahypa goşýar."
+  },
+  {
+    q: "'Screenshot' buýrugy haýsy topbarda ýerleşýär?",
+    options: ["Tables", "Illustrations", "Media", "Links"],
+    correct: 1,
+    explain: "'Screenshot' ekrandan surat almak üçin niýetlenen we 'Illustrations' (Şekiller) toparynda ýerleşýär."
+  },
+  {
+    q: "Aşakdaky gurallaryň haýsysy 'Illustrations' toparyna DEGIŞLI DÄL?",
+    options: ["Pictures", "SmartArt", "Equation", "Chart"],
+    correct: 2,
+    explain: "'Equation' matematik formulalar üçin niýetlenen we ol 'Symbols' toparynda, 'Illustrations'-da däl."
+  },
+  {
+    q: "'Header & Footer' toparynda aşakdakylaryň haýsysy ÝOK?",
+    options: ["Header", "Footer", "Page Number", "Watermark"],
+    correct: 3,
+    explain: "'Watermark' (suw belligi) 'Insert' tabynda däl-de, 'Design' tabynda ýerleşýär."
+  },
+  {
+    q: "Resminamanyň içinde bir ýere bellik goýup, soňra şol ýere çalt geçmek üçin 'Links' toparyndaky haýsy gural ulanylýar?",
+    options: ["Hyperlink", "Bookmark", "Cross-reference", "Comment"],
+    correct: 1,
+    explain: "'Bookmark' resminamanyň islendik ýerine atly bellik goýup, soň şol ýere derrew geçmäge mümkinçilik berýär."
+  },
+  {
+    q: "Reňkli, göwrümli effektler bilen bezelen ýörite ýazgy goşmak üçin 'Text' toparyndaky haýsy gural ulanylýar?",
+    options: ["Text Box", "WordArt", "Quick Parts", "Drop Cap"],
+    correct: 1,
+    explain: "'WordArt' tekste reňk, kölege we şekil effektlerini goşup, ony bezelen edýär."
+  },
+  {
+    q: "Paragrafyň birinji harpyny ulaldyp, žurnal stilinde bezemek üçin haýsy gural ulanylýar?",
+    options: ["Drop Cap", "Quick Parts", "Object", "Date & Time"],
+    correct: 0,
+    explain: "'Drop Cap' paragrafyň başyndaky harpy ulaldyp, owadan görnüşe getirýär."
+  },
+  {
+    q: "Matematik formulalary ýazmak üçin 'Symbols' toparyndaky haýsy gural ulanylýar?",
+    options: ["Symbol", "Equation", "Object", "Chart"],
+    correct: 1,
+    explain: "'Equation' matematik deňlemeleri we formulalary aňsatlyk bilen ýazmaga kömek edýär."
+  },
+  {
+    q: "©, € ýa-da ™ ýaly ýörite belgileri goşmak üçin haýsy gural ulanylýar?",
+    options: ["Equation", "Symbol", "WordArt", "Object"],
+    correct: 1,
+    explain: "'Symbol' klawiaturada ýok bolan ýörite belgileri resminama goşmak üçin niýetlenen."
+  },
+  {
+    q: "Skrinşotyň oň tarapynda açyk duran 'Format Text Effects' paneli näme üçin ulanylýar?",
+    options: ["Surat ölçegini üýtgetmek", "Tekstiň reňkini we çyzgysyny sazlamak", "Sahypa ölçegini kesgitlemek", "Tablisa hatar goşmak"],
+    correct: 1,
+    explain: "Bu panelde tekstiň 'Fill' (reňki) we 'Outline' (çyzgysy) ýaly bezeg sazlamalary üýtgedilýär."
+  },
+  {
+    q: "Resminama tertipli setir we sütünlerden ybarat maglumat goşmak üçin haýsy topbar ulanylýar?",
+    options: ["Pages", "Tables", "Add-ins", "Comments"],
+    correct: 1,
+    explain: "'Tables' topbary resminama tablisa goşmak üçin ulanylýar."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+const qnumEl = document.getElementById('qnum');
+const qtextEl = document.getElementById('qtext');
+const optionsEl = document.getElementById('options');
+const feedbackEl = document.getElementById('feedback');
+const nextBtn = document.getElementById('nextBtn');
+const ruler = document.getElementById('ruler');
+const rulerFill = document.getElementById('rulerFill');
+const rulerMarker = document.getElementById('rulerMarker');
+
+function buildRuler(){
+  ruler.querySelectorAll('.tick').forEach(t=>t.remove());
+  for(let i=0;i<quiz.length;i++){
+    const t = document.createElement('div');
+    t.className = 'tick';
+    t.textContent = i+1;
+    t.dataset.index = i;
+    ruler.appendChild(t);
+  }
+}
+
+function updateRuler(){
+  const ticks = ruler.querySelectorAll('.tick');
+  ticks.forEach((t,i)=>{
+    t.classList.toggle('done', i < current);
+    t.classList.toggle('active', i === current);
+  });
+  const pct = ((current + 0.5) / quiz.length) * 100;
+  rulerFill.style.width = (current / quiz.length * 100) + '%';
+  rulerMarker.style.left = pct + '%';
+}
+
+function loadQuestion(){
+  answered = false;
+  const item = quiz[current];
+  qnumEl.textContent = `SOWAL ${current+1} / ${quiz.length}`;
+  qtextEl.textContent = item.q;
+  optionsEl.innerHTML = '';
+  feedbackEl.className = 'feedback';
+  feedbackEl.textContent = '';
+  nextBtn.disabled = true;
+  nextBtn.textContent = current === quiz.length - 1 ? 'Netijäni gör →' : 'Indiki →';
+
+  const letters = ['A','B','C','D'];
+  item.options.forEach((opt, idx)=>{
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.innerHTML = `<span class="chip">${letters[idx]}</span><span>${opt}</span>`;
+    b.addEventListener('click', ()=> selectAnswer(idx, b));
+    optionsEl.appendChild(b);
+  });
+
+  updateRuler();
+}
+
+function selectAnswer(idx, btnEl){
+  if(answered) return;
+  answered = true;
+  const item = quiz[current];
+  const allBtns = optionsEl.querySelectorAll('.opt');
+
+  allBtns.forEach((b, i)=>{
+    b.disabled = true;
+    if(i === item.correct){
+      b.classList.add('correct');
+    } else if(i === idx){
+      b.classList.add('wrong');
+    } else {
+      b.classList.add('dim');
+    }
+  });
+
+  feedbackEl.classList.add('show');
+  if(idx === item.correct){
+    score++;
+    feedbackEl.classList.add('good');
+    feedbackEl.textContent = '✓ Dogry! ' + item.explain;
+  } else {
+    feedbackEl.classList.add('bad');
+    feedbackEl.textContent = '✗ Ýalňyş. ' + item.explain;
+  }
+
+  nextBtn.disabled = false;
+}
+
+function showResults(){
+  document.getElementById('quizBody').style.display = 'none';
+  document.getElementById('results').classList.add('show');
+  rulerMarker.style.left = '100%';
+  ruler.querySelectorAll('.tick').forEach(t=>t.classList.add('done'));
+  rulerFill.style.width = '100%';
+
+  const pct = Math.round((score / quiz.length) * 100);
+  document.getElementById('scoreText').textContent = `${score} / ${quiz.length}`;
+
+  let verdict;
+  if(pct >= 90) verdict = "☀️ Tomus ýyldyzy! 'Goýmak' tabyny ussat derejede bilýärsiň.";
+  else if(pct >= 70) verdict = "🌤 Gün şöhleli netije — biraz gaýtalama bilen ussat bolarsyň.";
+  else if(pct >= 50) verdict = "⛅ Orta netije — Insert tabyndaky toparlary ýene bir gezek synla.";
+  else verdict = "☁️ Bulutly gün — gaýtadan synanyş, skrinşotdaky toparlara ünsli serediň.";
+  document.getElementById('verdictText').textContent = verdict;
+
+  setTimeout(()=>{
+    document.getElementById('meterFill').style.width = pct + '%';
+    document.getElementById('meterSun').style.left = pct + '%';
+  }, 50);
+}
+
+nextBtn.addEventListener('click', ()=>{
+  if(current < quiz.length - 1){
+    current++;
+    loadQuestion();
+  } else {
+    showResults();
+  }
+});
+
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  current = 0;
+  score = 0;
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('quizBody').style.display = 'block';
+  loadQuestion();
+});
+
+buildRuler();
+loadQuestion();
+</script>
+</body>
+</html>
