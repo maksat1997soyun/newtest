@@ -299,7 +299,7 @@ const quiz = [
     explain: "'Cover Page' resminamanyň başyna taýýar şablon esasynda bezelen sahypa goşýar."
   },
   {
-    q: "'Screenshot' buýrugy haýsy topbarda ýerleşýär?",
+    q: "'Screenshot' buýrugy haýsy toparda ýerleşýär?",
     options: ["Tables", "Illustrations", "Media", "Links"],
     correct: 1,
     explain: "'Screenshot' ekrandan surat almak üçin niýetlenen we 'Illustrations' (Şekiller) toparynda ýerleşýär."
@@ -353,10 +353,10 @@ const quiz = [
     explain: "Bu panelde tekstiň 'Fill' (reňki) we 'Outline' (çyzgysy) ýaly bezeg sazlamalary üýtgedilýär."
   },
   {
-    q: "Resminama tertipli setir we sütünlerden ybarat maglumat goşmak üçin haýsy topbar ulanylýar?",
+    q: "Resminama tertipli setir we sütünlerden ybarat maglumat goşmak üçin haýsy topar ulanylýar?",
     options: ["Pages", "Tables", "Add-ins", "Comments"],
     correct: 1,
-    explain: "'Tables' topbary resminama tablisa goşmak üçin ulanylýar."
+    explain: "'Tables' topary resminama tablisa goşmak üçin ulanylýar."
   }
 ];
 
@@ -486,6 +486,19 @@ document.getElementById('restartBtn').addEventListener('click', ()=>{
   document.getElementById('results').classList.remove('show');
   document.getElementById('quizBody').style.display = 'block';
   loadQuestion();
+});
+
+// Klawiatura: 1-4 ýa-da A-D jogap saýlaýar, Enter indiki soraga geçýär
+document.addEventListener('keydown', e=>{
+  if(document.getElementById('results').classList.contains('show')) return;
+  const k = e.key.toUpperCase();
+  const idx = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'ABCD'.indexOf(k);
+  if(idx >= 0 && !answered){
+    const b = optionsEl.querySelectorAll('.opt')[idx];
+    if(b) b.click();
+  } else if(e.key === 'Enter' && answered && !nextBtn.disabled && document.activeElement !== nextBtn){
+    nextBtn.click();
+  }
 });
 
 buildRuler();
